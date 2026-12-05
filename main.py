@@ -3,6 +3,8 @@ import json
 import time
 import random
 import re
+import base64
+import requests
 import openpyxl
 from telegram import Update
 from telegram import InlineKeyboardButton
@@ -16,10 +18,11 @@ from telegram.ext import filters
 
 BOT = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or os.getenv("TELEGRAM_TOKEN")
 ADM = os.getenv("ADMIN_ID")
+GEMINI_KEY = os.getenv("GEMINI_API_KEY")
 SL = chr(47)
 os.makedirs("docs", exist_ok=True)
+os.makedirs("analyze_tmp", exist_ok=True)
 
-# === تعريفات فوق خالص قبل اي تحميل - ده كان سبب غلط ROT2 ===
 ROT2 = []
 ROT2_SEEN = set()
 BI = {}
@@ -43,7 +46,7 @@ def LJ(f, d):
     except:
         return d
 def SJ(f, d):
-    json.dump(d, open(f, "w", encoding="utf-8"))
+    json.dump(d, open(f, "w", encoding="utf-8"), ensure_ascii=False)
 def CC(v):
     if v is None:
         return ""
@@ -73,8 +76,9 @@ def MAIN_KB():
     r6 = [B("⚖️ UOM", "m_uom"), B("🕐 اخر بحث", "m_recent")]
     r7 = [B("🧮 حسبة الرسوم التقريبية", "m_calc")]
     r7b = [B("📦 حسبة CBM", "m_cbm")]
+    r7c = [B("🔍 تحليل المستند (AI + ACID)", "m_analyze")]
     r8 = [B("❓ مساعدة", "m_help")]
-    return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r8])
+    return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r7c, r8])
 def COMP_KB():
     r1 = [B("🏢 الخاصة", "ct_pri")]
     r2 = [B("🚢 وكلاء الشحن", "ct_agent")]
@@ -93,6 +97,13 @@ def DOCS_ADMIN_KB():
     r3 = [B("🗑️ حذف كل المستندات", "docs_del_all")]
     r4 = [B("🏠 القايمة الرئيسية", "m_main")]
     return MK([r1, r2, r3, r4])
+def ANALYZE_KB(count=0):
+    rows = []
+    if count > 0:
+        rows.append([B(f"📊 بدء المطابقة الشاملة ({count} مستند)", "an_compare")])
+        rows.append([B("🗑️ مسح المستندات المرفوعة والبدء من جديد", "an_clear")])
+    rows.append([B("🏠 إنهاء والعودة للقائمة الرئيسية", "m_main")])
+    return MK(rows)
 
 def LOAD_GPC_FILE(fn):
     if not os.path.exists(fn):
@@ -422,8 +433,6 @@ def FT(t):
     x += "البند: " + t["code"] + "\n"
     x += "الضريبة: " + t["tax"]
     return x.strip()
-
-# ===== FIX 426: F3 بره الدالة خالص، على أول السطر =====
 F3 = "ايميلات_وارقام_توكيلات.xlsx"
 if os.path.exists(F3):
     wb = openpyxl.load_workbook(F3, read_only=True)
@@ -516,7 +525,6 @@ def FROT(rs, pol, pod):
         t += " | " + r["co"] + "\n"
     return t[:3500]
 
-# ROT2 متعرف فوق خالص، هنا بس بنملاه - مفيش تعريف جديد هنا
 PORT_AR_EN = {
     "الاسكندريه": "alexandria", "اسكندريه": "alexandria", "الاسكندرية": "alexandria", "اسكندرية": "alexandria", "alex": "alexandria", "alexandria": "الاسكندرية",
     "بورسعيد": "port said", "بور سعيد": "port said", "port said": "بورسعيد", "portsaid": "port said",
@@ -695,7 +703,6 @@ def FROT_MIXED(r):
         ch = FROT2([r], r.get("line",""))
         return ch[0] if ch else ""
     return FROT([r], r.get("pol",""), r.get("pod",""))
-
 WEL = "Welcome to Captain Emad Customs Bot"
 HELP = """❓ المساعدة - كل أيقونة بتعمل ايه:
 
@@ -712,11 +719,11 @@ HELP = """❓ المساعدة - كل أيقونة بتعمل ايه:
 📄 مستندات: اكتب تزيل 1
 🧮 حسبة الرسوم التقريبية: دوس عليها - البوت هيسألك مبلغ الفاتورة - نوع العملة - التعاقد - فئة البند - سعر التحويل
 📦 حسبة CBM: دوس عليها - البوت هيسألك الطول والعرض والارتفاع والوزن وعدد الكراتين
+🔍 تحليل المستند: دوس عليها وابعت صور أو PDF (الفاتورة - البوليصة - بيان العبوة - شهادة المنشأ/EUR.1) لمراجعة الحقول ورقم ACID ومطابقتها
 🕐 اخر بحث: بيجيب اخر حاجة بحثت عنها
 القايمة: اكتب menu
 """
 
-# ===== حسبة الرسوم التقريبية - متصلحة: بتفهم التعاقد =====
 CALC_CONTRACTS = ["CIF", "C&F", "FCA", "FOB 12.5%", "FOB نولون", "EXW 12.5%", "EXW نولون", "FOB Free"]
 CALC_CURS = ["USD", "EUR", "GBP", "SAR", "AED", "CNY", "JPY", "EGP"]
 def CALC_KB_CONTRACT():
@@ -732,12 +739,14 @@ def CALC_KB_CUR():
     rows.append([B("❌ الغاء", "m_main")])
     return MK(rows)
 def CALC_RESET(ctx):
-    ctx.user_data["calc"] = {"step": "inv", "inv": 0, "cur": "", "contract": "", "duty": 0, "rate": 0, "other": 0, "freight": 0}
+    ctx.user_data["calc"] = {"step": "inv", "inv": 0, "cur": "USD", "contract": "CIF", "freight": 0, "duty": 0, "rate": 1, "other": 0}
     ctx.user_data["calc_on"] = True
 def CALC_DO(d):
     base = d["inv"] * d["rate"]
-    contract = str(d.get("contract", "CIF"))
-    if "12.5%" in contract:
+    contract = d["contract"]
+    if contract in ["CIF", "C&F", "FCA"]:
+        cif = base
+    elif "12.5" in contract:
         cif = base * 1.125
     elif "نولون" in contract:
         cif = base + float(d.get("freight", 0))
@@ -765,13 +774,12 @@ def CALC_TXT(d, r):
     t += f"🧾 قيمة مضافة 14%: {r['vat']:,.2f} جنيه\n"
     t += f"💼 أرباح تجارية 1%: {r['profit']:,.2f} جنيه\n"
     if d['other']:
-        t += f"📦 مصاريف أخرى: {d['other']:,.2f} جنيه\n"
+        t += f"📦 مصاريف أخرى: {r['other']:,.2f} جنيه\n"
     t += "━━━━━━━━━━━━━━\n"
     t += f"✅ إجمالي الرسوم التقريبية: {r['total']:,.2f} جنيه\n"
     t += "\n⚠️ حسبة تقريبية"
     return t
 
-# ===== حسبة CBM - متصلحة: البوصة مظبوطة =====
 CBM_CONTAINERS = [("20FT", 590, 235, 239), ("40FT", 1203, 235, 239), ("40FT HC", 1204, 235, 269)]
 def CBM_KB_UNIT():
     return MK([[B("📐 بالمتري - سم / كجم", "cbm_unit_cm"), B("📏 بالقدم - بوصة / رطل", "cbm_unit_in")], [B("❌ الغاء", "m_main")]])
@@ -843,6 +851,60 @@ def CBM_TXT(d, r):
     for c in r["courier"]:
         t += c + "\n"
     return t
+
+def ANALYZE_CLEAR(ctx, uid):
+    docs = ctx.user_data.get("an_docs", [])
+    for item in docs:
+        p = item.get("path", "")
+        if p and os.path.exists(p):
+            try:
+                os.remove(p)
+            except:
+                pass
+    ctx.user_data["an_docs"] = []
+
+def GEMINI_CALL(parts, prompt_text):
+    key = GEMINI_KEY or os.getenv("GEMINI_API_KEY")
+    if not key:
+        return "❌ مفتاح الذكاء الاصطناعي GEMINI_API_KEY غير مضاف في إعدادات الاستضافة (Environment Variables)."
+    url = f"https://googleapis.com{key}"
+    content_parts = [{"text": prompt_text}]
+    for p in parts:
+        fpath = p["path"]
+        mime = p["mime"]
+        if not os.path.exists(fpath):
+            continue
+        with open(fpath, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("utf-8")
+        content_parts.append({"inline_data": {"mime_type": mime, "data": b64}})
+    payload = {"contents": [{"parts": content_parts}], "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4096}}
+    try:
+        resp = requests.post(url, json=payload, timeout=90)
+        if resp.status_code != 200:
+            return f"❌ خطأ من خادم الذكاء الاصطناعي ({resp.status_code}): {resp.text[:300]}"
+        data = resp.json()
+        cands = data.get("candidates", [])
+        if not cands:
+            return "❌ لم يتم استلام نتيجة تحليل من النموذج."
+        out_parts = cands[0].get("content", {}).get("parts", [])
+        txt = "".join([x.get("text", "") for x in out_parts]).strip()
+        return txt or "❌ النتيجة فارغة، تأكد من وضوح المستند."
+    except Exception as e:
+        return f"❌ تعذر الاتصال بخدمة التحليل: {e}"
+
+ANALYZE_SINGLE_PROMPT = """أنت خبير تخليص جمركي ومراجع مستندات شحن دولي (منصة نافذة المصرية - Nafeza).
+قم بفحص هذا المستند بدقة شديدة واستخراج كافة البيانات الجمركية باللغة العربية وبشكل منظم ومختصر وواضح:
+1. **نوع المستند**: (فاتورة تجارية Commercial Invoice / بوليصة شحن Bill of Lading / بيان عبوة Packing List / شهادة منشأ Certificate of Origin أو EUR.1 / أخرى).
+2. **رقم ACID (هام جداً)**: ابحث بدقة عن أي رقم مكون من 19 رقماً مكتوب بجانب ACID أو Advance Cargo Information. اكتب الرقم كاملاً أو اكتب: `⚠️ غير موجود بالمستند`.
+3. **رقم المستند وتاريخه**: (Invoice No / B/L No / Certificate No + Date).
+4. **بيانات الأطراف**: المورد/الشاحن + الدولة، والمستورد/المرسل إليه + الرقم الضريبي المصري (9 أرقام) إن وجد.
+5. **بيانات البضاعة والأوزان**: وصف الأصناف، البنود الجمركية (HS Code)، عدد الطرود ونوع العبوة، الوزن الصافي (Net Weight) والقائم (Gross Weight) والحجم (CBM).
+6. **البيانات المالية والشحن**: العملة والقيمة الإجمالية وشرط التعاقد (Incoterms)، ميناء الشحن (POL) وميناء الوصول (POD)، رقم الحاوية، وبلد المنشأ.
+7. **ملاحظات وتنبيهات جمركية فورية**: أي نقص في البيانات الإلزامية لمنصة نافذة."""
+
+ANALYZE_COMPARE_PROMPT = """أنت كبير مراجعي التخليص الجمركي في مصر (منصة نافذة Nafeza).
+قم بإجراء **مطابقة شاملة ودقيقة** بين جميع المستندات المرفقة (الفاتورة التجارية، بوليصة الشحن، بيان العبوة، شهادة المنشأ / EUR.1) وإصدار تقرير نهائي باللغة العربية:
+1. **ملخص المستندات المرفوعة**: اذكر كل مستند تم رصده ورقمه وتاريخه.
 def LU():
     return LJ("users.json", {})
 def SU(u):
@@ -979,6 +1041,7 @@ SUB_INFO_TXT = """👋 أهلا بيك في Captain Emad Customs Bot
 🏢 بيانات الشركات
 🔄 Rotation
 🧮 حسبة الرسوم الجمركية
+🔍 تحليل المستندات الجمركية بالذكاء الاصطناعي + ACID
 لو حابب تشترك، ابعتلنا هنا وهنبعتلك طريقة الدفع ✅
 ولو مش حابب، مفيش مشكلة نورتنا ❤️
 """
@@ -1005,7 +1068,7 @@ async def SEND_END_IMAGE(ctx, chat_id):
         except:
             pass
     try:
-        await ctx.bot.send_message(chat_id=chat_id, text="لو حابب تكمل أو تشترك:\nTelegram: https://t.me/tarrifabot\nWhatsApp: wa.me/+201094038730\nPhone: 01094038730")
+        await ctx.bot.send_message(chat_id=chat_id, text="لو حابب تكمل أو تشترك:\nTelegram: https://t.me: wa.me/+201094038730\nPhone: 01094038730")
     except Exception as e:
         print(f"SEND_END_IMAGE fail: {e}")
 async def END_JOB(ctx):
@@ -1240,6 +1303,7 @@ async def BTN(update, ctx):
     if d == "docs_add":
         if str(uid) != str(ADM):
             await q.message.reply_text("❌ اضافة المستندات للادمن بس"); return
+        ctx.user_data["analyze_on"] = False
         await q.message.reply_text("📄 ابعت الصورة أو الـ PDF واكتب عليها اسم المستند في الكابشن\nمثال: منشور 28"); return
     if d == "docs_list":
         await q.message.reply_text(LIST_DOCS_TXT()); return
@@ -1260,8 +1324,43 @@ async def BTN(update, ctx):
             await q.message.reply_text("مفيش مستند بالرقم ده")
         return
     if d == "m_main":
-        ctx.user_data["calc_on"] = False; ctx.user_data["cbm_on"] = False
+        ctx.user_data["calc_on"] = False
+        ctx.user_data["cbm_on"] = False
+        ctx.user_data["analyze_on"] = False
+        ANALYZE_CLEAR(ctx, uid)
         await q.message.reply_text("القايمة:", reply_markup=MAIN_KB()); return
+    if d == "m_analyze":
+        ctx.user_data["calc_on"] = False
+        ctx.user_data["cbm_on"] = False
+        ANALYZE_CLEAR(ctx, uid)
+        ctx.user_data["analyze_on"] = True
+        msg_an = (
+            "🔍 **تحليل ومطابقة المستندات الجمركية (AI + ACID)**\n"
+            "━━━━━━━━━━━━━━\n"
+            "ابعت صور أو ملفات PDF للمستندات دلوقتي (واحد ورا التاني أو مع بعض):\n\n"
+            "1️⃣ الفاتورة التجارية (Commercial Invoice)\n"
+            "2️⃣ بوليصة الشحن (Bill of Lading)\n"
+            "3️⃣ بيان العبوة (Packing List)\n"
+            "4️⃣ شهادة المنشأ أو اليورو وان (COO / EUR.1)\n\n"
+            "✨ البوت هيراجع كل مستند فوراً ويستخرج **رقم ACID (19 رقم)**، وبعد ما تبعتهم اضغط على زرار **«📊 بدء المطابقة الشاملة»** لمقارنة كل الحقول وكشف أي اختلافات قبل التقديم على نافذة."
+        )
+        await q.message.reply_text(msg_an, reply_markup=ANALYZE_KB(0)); return
+    if d == "an_clear":
+        ANALYZE_CLEAR(ctx, uid)
+        ctx.user_data["analyze_on"] = True
+        await q.message.reply_text("🗑️ تم مسح المستندات السابقة.\nابعت مستندات الشحنة الجديدة دلوقتي:", reply_markup=ANALYZE_KB(0)); return
+    if d == "an_compare":
+        docs = ctx.user_data.get("an_docs", [])
+        if len(docs) < 2:
+            await q.message.reply_text("⚠️ ابعت على الأقل مستندين (مثلاً الفاتورة + البوليصة) عشان نقدر نعمل مطابقة بينهم.", reply_markup=ANALYZE_KB(len(docs))); return
+        wait_msg = await q.message.reply_text(f"⏳ جاري إجراء المطابقة الشاملة بين {len(docs)} مستندات ومراجعة رقم ACID والحقول... انتظر ثواني...")
+        report = GEMINI_CALL(docs, ANALYZE_COMPARE_PROMPT)
+        try:
+            await wait_msg.delete()
+        except:
+            pass
+        await SEND_LONG_MSG(q.message, "📊 **تقرير المطابقة الشاملة للمستندات:**\n━━━━━━━━━━━━━━\n" + report, reply_markup=ANALYZE_KB(len(docs)))
+        return
     if d == "m_calc":
         CALC_RESET(ctx)
         await q.message.reply_text("🧮 حسبة الرسوم التقريبية\n\nاكتب مبلغ الفاتورة بالعملة الخارجية:\nمثال: 67500", reply_markup=MK([[B("❌ الغاء", "m_main")]])); return
@@ -1391,11 +1490,12 @@ async def BTN(update, ctx):
                     await q.message.reply_document(document=open(x["path"], "rb"), caption=x["name"], reply_markup=kb)
                 else:
                     await q.message.reply_document(document=open(x["path"], "rb"), caption=x["name"])
-            except:
-                await q.message.reply_text("مفيش مستند")
+            except Exception as e:
+                await q.message.reply_text(f"❌ تعذر فتح المستند: {e}")
         return
     if d.startswith("ref_"):
-        ps = d.split("_"); kind = ps[1]
+        ps = d.split("_")
+        kind = ps[1]
         if ps[2] == "page":
             p = int(ps[3]); await SEND(q, ctx, kind, p, ctx.user_data.get("fq", "")); return
         if ps[2] == "sel":
@@ -1407,8 +1507,50 @@ async def BTN(update, ctx):
         ps = d.split("_"); k = ps[1]; cat = ps[2]
         await q.message.reply_text(FL(k, cat), reply_markup=LCAT_KB(k)); return
 async def SAVE_DOC(update, ctx):
-    if str(update.message.from_user.id) != str(ADM):
-        await update.message.reply_text("❌ اضافة المستندات للادمن بس"); return
+    uid = update.message.from_user.id
+    RESET_END_TIMER(ctx)
+    if not OK(uid):
+        await update.message.reply_text("⏳ استنى الادمن يقبلك الاول، ابعت /start"); return
+
+    if ctx.user_data.get("analyze_on"):
+        f = None; mime = "image/jpeg"; ext = "jpg"
+        if update.message.photo:
+            f = await update.message.photo[-1].get_file()
+            mime = "image/jpeg"; ext = "jpg"
+        elif update.message.document:
+            f = await update.message.document.get_file()
+            fname = update.message.document.file_name or ""
+            low_f = fname.lower()
+            if low_f.endswith(".pdf"):
+                mime = "application/pdf"; ext = "pdf"
+            elif low_f.endswith(".png"):
+                mime = "image/png"; ext = "png"
+            elif low_f.endswith(".webp"):
+                mime = "image/webp"; ext = "webp"
+            else:
+                mime = "image/jpeg"; ext = "jpg"
+        else:
+            return
+        docs = ctx.user_data.get("an_docs", [])
+        idx = len(docs) + 1
+        tmp_path = f"analyze_tmp/{uid}_{int(time.time())}_{idx}.{ext}"
+        await f.download_to_drive(tmp_path)
+        docs.append({"path": tmp_path, "mime": mime, "num": idx})
+        ctx.user_data["an_docs"] = docs
+
+        wait_msg = await update.message.reply_text(f"🔍 جاري تحليل المستند رقم ({idx}) واستخراج الحقول ورقم ACID...")
+        res = GEMINI_CALL([{"path": tmp_path, "mime": mime}], ANALYZE_SINGLE_PROMPT)
+        try:
+            await wait_msg.delete()
+        except:
+            pass
+        header = f"📄 **تحليل المستند رقم ({idx}):**\n━━━━━━━━━━━━━━\n"
+        footer = f"\n\n📌 إجمالي المستندات المرفوعة حالياً: **{len(docs)}**\nابعت المستند التالي أو اضغط **«📊 بدء المطابقة الشاملة»**:"
+        await SEND_LONG_MSG(update.message, header + res + footer, reply_markup=ANALYZE_KB(len(docs)))
+        return
+
+    if str(uid) != str(ADM):
+        await update.message.reply_text("💡 لتحليل المستندات ومطابقة رقم ACID اضغط على أيقونة **«🔍 تحليل المستند (AI + ACID)»** من القائمة أولاً.", reply_markup=MAIN_KB()); return
     cap = (update.message.caption or "").strip()
     if cap in ["صورة النهاية", "end", "end_image", "تغيير صورة النهاية"]:
         f2 = None
@@ -1442,11 +1584,19 @@ async def SAVE_DOC(update, ctx):
     d = {"num": num, "name": cap, "path": fn}
     ds.append(d); ds = sorted(ds, key=lambda x: x["num"]); SJ("docs_index.json", ds)
     await update.message.reply_text(f"✅ اتحفظ المستند رقم {num}\n📄 الاسم: {cap}\nاكتب: تزيل {num} عشان تنزله")
+
 async def HANDLE(update, ctx):
     us = update.message.from_user; uid = str(us.id); text = update.message.text or ""; low = text.strip().lower(); bare = text.strip().lstrip(SL).strip().lower()
     RESET_END_TIMER(ctx)
     if not OK(uid):
         await update.message.reply_text("⏳ استنى الادمن يقبلك الاول، ابعت /start"); return
+    if ctx.user_data.get("analyze_on"):
+        if NA(text) in ["الغاء", "cancel", "menu", "القايمه", "القايمة", "انهاء", "إنهاء"]:
+            ctx.user_data["analyze_on"] = False
+            ANALYZE_CLEAR(ctx, uid)
+            await update.message.reply_text("✅ تم إنهاء وضع تحليل المستندات.", reply_markup=MAIN_KB()); return
+        docs = ctx.user_data.get("an_docs", [])
+        await update.message.reply_text("📄 ابعت صورة أو PDF للمستند لتحليله، أو اختار من الأزرار:", reply_markup=ANALYZE_KB(len(docs))); return
     if ctx.user_data.get("cbm_on"):
         cbm = ctx.user_data.get("cbm", {}); step = cbm.get("step", "unit"); txt2 = text.strip().replace(",", "").replace("جنيه", "").replace("ج", "")
         if NA(text) in ["الغاء", "cancel", "menu", "القايمه", "القايمة"]:
@@ -1511,6 +1661,10 @@ async def HANDLE(update, ctx):
             calc["other"] = val; ctx.user_data["calc_on"] = False; r = CALC_DO(calc); await update.message.reply_text(CALC_TXT(calc, r), reply_markup=MAIN_KB()); return
     if NA(text) in [NA(w) for w in END_WORDS]:
         await update.message.reply_text("العفو، نورتنا ❤️"); await SEND_END_IMAGE(ctx, update.message.chat_id); return
+    if bare in ["تحليل المستند", "تحليل مستند", "مراجعة مستند", "فحص مستند", "acid"]:
+        ANALYZE_CLEAR(ctx, uid)
+        ctx.user_data["analyze_on"] = True
+        await update.message.reply_text("🔍 ابعت صور أو ملفات PDF للمستندات دلوقتي (الفاتورة، البوليصة، بيان العبوة، المنشأ) لمراجعتها واستخراج رقم ACID:", reply_markup=ANALYZE_KB(0)); return
     if bare in ["اضافة مستند", "اضف مستند", "إضافة مستند", "اضافة مستندات"]:
         if str(uid) != str(ADM):
             await update.message.reply_text("❌ اضافة المستندات للادمن بس"); return
@@ -1705,10 +1859,13 @@ async def HANDLE(update, ctx):
             await update.message.reply_text("اختار صنف:", reply_markup=MK(rows)); return
         await update.message.reply_text(FB(gpc_hit)); return
     await update.message.reply_text("وصلت", reply_markup=MAIN_KB())
+
 def MAIN():
     print("Bot starting...")
     if not BOT:
         print("ERROR: No BOT_TOKEN! حط BOT_TOKEN في Environment Variables"); return
+    if not GEMINI_KEY:
+        print("WARNING: No GEMINI_API_KEY! ميزة تحليل المستندات تحتاج GEMINI_API_KEY في Environment Variables")
     print(f"GPC: {len(BI)} | Tariff: {len(TL)} | Companies: {len(CL)} | Lines: {len(LN)} | ROT old: {len(ROT)} | ROT2 new: {len(ROT2)}")
     app = ApplicationBuilder().token(BOT).build()
     app.add_handler(CommandHandler("start", START))
