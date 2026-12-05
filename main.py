@@ -1028,7 +1028,7 @@ def LIST_DOCS_TXT():
         return "📄 مفيش مستندات لسه"
     t = "📄 قائمة المستندات:\n\n"
     for x in sorted(ds, key=lambda y: y["num"]):
-        t += f"{x['num']} - {x['name']}\n"
+               t += str(x['num']) + " - " + str(x['name']) + "\n"
     t += "\nاكتب: تزيل 1 عشان تنزل المستند"
     return t
 SUB_INFO_TXT = """👋 أهلا بيك في Captain Emad Customs Bot
