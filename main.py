@@ -862,7 +862,7 @@ def ANALYZE_CLEAR(ctx, uid):
             except:
                 pass
     ctx.user_data["an_docs"] = []
-
+def GEMINI_CALL(files, prompt_text):
     key = GEMINI_KEY or os.getenv("GEMINI_API_KEY")
     if not key:
         return "⚠️ GEMINI_API_KEY غير مضبوط في إعدادات الخادم"
