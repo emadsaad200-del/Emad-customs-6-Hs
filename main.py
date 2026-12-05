@@ -867,7 +867,7 @@ def GEMINI_CALL(parts, prompt_text):
     key = GEMINI_KEY or os.getenv("GEMINI_API_KEY")
     if not key:
         return "❌ مفتاح الذكاء الاصطناعي GEMINI_API_KEY غير مضاف في إعدادات الاستضافة (Environment Variables)."
-    url = f"https://googleapis.com{key}"
+   url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}" 
     content_parts = [{"text": prompt_text}]
     for p in parts:
         fpath = p["path"]
