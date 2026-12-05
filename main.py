@@ -1509,11 +1509,11 @@ async def BTN(update, ctx):
     if d.startswith("lc_"):
         ps = d.split("_"); k = ps[1]; cat = ps[2]
         await q.message.reply_text(FL(k, cat), reply_markup=LCAT_KB(k)); return
-       async def SEND_LONG_MSG(msg, txt, kb=None):
-    for i in range(0, len(txt), 4000):
-        chunk = txt[i:i+4000]
-        is_last = (i+4000 >= len(txt))
-        await msg.reply_text(chunk, reply_markup=kb if is_last else None) 
+async def SEND_LONG_MSG(msg, txt, kb=None):
+        for i in range(0, len(txt), 4000):
+                chunk = txt[i:i+4000]
+                is_last = (i+4000 >= len(txt))
+                await msg.reply_text(chunk, reply_markup=kb if is_last else None) 
 async def SAVE_DOC(update, ctx):
     uid = update.message.from_user.id
     RESET_END_TIMER(ctx)
