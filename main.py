@@ -1258,7 +1258,6 @@ async def BTN(update, ctx):
     except:
         pass
     d = q.data; uid = q.from_user.id
-        ctx.user_data.setdefault("cbm", {})
         RESET_END_TIMER(ctx)
     if d.startswith("subinfo_"):
         if str(uid) != str(ADM):
