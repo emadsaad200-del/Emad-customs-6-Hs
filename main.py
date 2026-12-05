@@ -1258,7 +1258,7 @@ async def BTN(update, ctx):
     except:
         pass
     d = q.data; uid = q.from_user.id
-        RESET_END_TIMER(ctx)
+    RESET_END_TIMER(ctx)
     if d.startswith("subinfo_"):
         if str(uid) != str(ADM):
             await q.message.reply_text("انت مش الادمن"); return
