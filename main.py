@@ -866,7 +866,7 @@ def GEMINI_CALL(files, prompt_text):
     key = GEMINI_KEY or os.getenv("GEMINI_API_KEY")
     if not key:
         return "⚠️ GEMINI_API_KEY غير مضبوط في إعدادات الخادم"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}" 
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={key}"  
     content_parts = [{"text": prompt_text}]
     for p in files:
         fpath = p["path"]
