@@ -1515,7 +1515,7 @@ async def SAVE_DOC(update, ctx):
     if not OK(uid):
         await update.message.reply_text("⏳ استنى الادمن يقبلك الاول، ابعت /start"); return
 
-    if ctx.user_data.get("analyze_on"):
+    if True: # قبول أي صورة حتى لو نسيت تدوس تحليل
         f = None; mime = "image/jpeg"; ext = "jpg"
         if update.message.photo:
             f = await update.message.photo[-1].get_file()
