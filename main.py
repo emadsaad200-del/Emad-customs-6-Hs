@@ -878,7 +878,7 @@ def GEMINI_CALL(files, prompt_text):
         content_parts.append({"inline_data": {"mime_type": mime, "data": b64}})
     payload = {"contents": [{"parts": content_parts}], "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4096}}
     try:
-        resp = requests.post(url, json=payload, timeout=90)
+        resp = requests.post(url, json=payload, timeout=300)
         if resp.status_code != 200:
             return f"❌ خطأ من خادم الذكاء الاصطناعي ({resp.status_code}): {resp.text[:300]}"
         data = resp.json()
