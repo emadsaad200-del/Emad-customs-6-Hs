@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="author" content="كابتن عماد سعد - Captain Emad Customs">
+  <meta name="copyright" content="جميع الحقوق محفوظة لـ Captain Emad Customs 2026">
+  <title>Captain Emad Customs | بوابة الأدوات الجمركية والشحن الذكية</title>
+  <style>
+    :root {
+      --primary: #0a2540;
+      --gold: #d4af37;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --danger-bg: #fff5f5;
+      --danger-border: #feb2b2;
+      --danger-text: #9b2c2c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 30px; }
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, #10375c 100%);
+      color: #fff; padding: 20px 16px; text-align: center;
+      border-bottom: 3px solid var(--gold);
+    }
+    header h1 { margin: 0; font-size: 1.3rem; color: var(--gold); }
+    header p { margin: 6px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .container { max-width: 600px; margin: 16px auto; padding: 0 12px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; }
+    .tab-btn {
+      flex: 1; padding: 10px 8px; border: none; border-radius: 8px;
+      background: #e2e8f0; color: var(--primary); font-weight: bold;
+      font-size: 0.85rem; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--primary); color: var(--gold); }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: none;
+    }
+    .card.active { display: block; }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%; padding: 10px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.95rem; background: #fff;
+    }
+    .btn-calc {
+      width: 100%; padding: 12px; background: var(--primary); color: var(--gold);
+      border: none; border-radius: 8px; font-weight: bold; font-size: 1rem;
+      cursor: pointer; margin-top: 6px;
+    }
+    .result-box {
+      margin-top: 14px; padding: 12px; background: #f8fafc;
+      border-right: 4px solid var(--gold); border-radius: 8px; display: none;
+    }
+    .res-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.9rem; border-bottom: 1px dashed #e2e8f0; }
+    .res-row.total { font-weight: bold; color: var(--primary); font-size: 1rem; border-bottom: none; padding-top: 8px; }
+    .cta-bot {
+      display: block; width: 100%; text-align: center; margin-top: 12px; padding: 10px;
+      background: #16a34a; color: #fff; border: none;
+      border-radius: 8px; font-weight: bold; font-size: 0.9rem; cursor: pointer;
+    }
+    .bot-note {
+      margin-top: 8px; font-size: 0.8rem; color: var(--primary); text-align: center;
+      background: #e0f2fe; padding: 8px; border-radius: 6px; display: none;
+    }
+    .ip-warning {
+      margin-top: 20px; padding: 14px; background: var(--danger-bg);
+      border: 1px solid var(--danger-border); border-radius: 10px;
+      color: var(--danger-text); font-size: 0.8rem; line-height: 1.6;
+    }
+    footer { text-align: center; margin-top: 16px; font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚓ Captain Emad Customs</h1>
+  <p>المنصة الذكية لحسابات الجمارك والشحن والموانئ المصرية</p>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab('tab-customs', this)">💰 التكلفة الشاملة</button>
+    <button class="tab-btn" onclick="openTab('tab-cbm', this)">📦 حاسبة CBM</button>
+    <button class="tab-btn" onclick="openTab('tab-vgm', this)">⚖️ حاسبة VGM</button>
+  </div>
+
+  <div id="tab-customs" class="card active">
+    <h2>حاسبة التكلفة التقديرية (جمارك + مصاريف ميناء)</h2>
+    <div class="grid">
+      <div class="field">
+        <label>قيمة البضاعة CIF ($)</label>
+        <input type="number" id="cif_usd" placeholder="مثال: 10000">
+      </div>
+      <div class="field">
+        <label>سعر الصرف الجمركي</label>
+        <input type="number" id="ex_rate" value="50.00" step="0.01">
+      </div>
+      <div class="field">
+        <label>نسبة الوارد %</label>
+        <input type="number" id="duty_rate" placeholder="مثال: 10">
+      </div>
+      <div class="field">
+        <label>ضريبة القيمة المضافة %</label>
+        <input type="number" id="vat_rate" value="14">
+      </div>
+      <div class="field">
+        <label>أرباح تجارية وصناعية %</label>
+        <select id="tax_profit">
+          <option value="0.01">1% (بطاقة ضريبية)</option>
+          <option value="0.03">3% (بدون إعفاء)</option>
+          <option value="0">0% (معفى)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>نوع الشحنة (لتقدير التوكيل)</label>
+        <select id="ship_type">
+          <option value="fcl20">حاوية 20 قدم</option>
+          <option value="fcl40">حاوية 40 قدم</option>
+          <option value="lcl">شحنة جزئية LCL</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-calc" onclick="calcCustoms()">احسب التكلفة الفعلية المتوقعة</button>
+
+    <div id="res_customs" class="result-box">
+      <div class="res-row"><span>قيمة البضاعة بالجنيه:</span><span id="r_cif_egp">0</span></div>
+      <div class="res-row"><span>الرسوم الجمركية (الوارد):</span><span id="r_duty">0</span></div>
+      <div class="res-row"><span>ضريبة القيمة المضافة:</span><span id="r_vat">0</span></div>
+      <div class="res-row"><span>ضريبة أ.ت.ص:</span><span id="r_profit">0</span></div>
+      <div class="res-row"><span>متوسط توكيل + نافذة + تداول:</span><span id="r_port">0</span></div>
+      <div class="res-row total"><span>إجمالي المصاريف والرسوم:</span><span id="r_total">0</span></div>
+      <button type="button" class="cta-bot" onclick="returnToBot('note_customs')">🔍 العودة للبوت لفحص البند وتحليل المستندات</button>
+      <div id="note_customs" class="bot-note">ارجع لمحادثة بوت Captain Emad Customs واضغط على «التعريفة» أو «تحليل المستند (AI + ACID)».</div>
+    </div>
+  </div>
+
+  <div id="tab-cbm" class="card">
+    <h2>حاسبة الحجم (CBM) والوزن القابل للمحاسبة</h2>
+    <div class="grid">
+      <div class="field"><label>الطول (سم)</label><input type="number" id="c_l" placeholder="60"></div>
+      <div class="field"><label>العرض (سم)</label><input type="number" id="c_w" placeholder="40"></div>
+      <div class="field"><label>الارتفاع (سم)</label><input type="number" id="c_h" placeholder="40"></div>
+      <div class="field"><label>عدد الكراتين</label><input type="number" id="c_qty" placeholder="100"></div>
+      <div class="field" style="grid-column: span 2;">
+        <label>وزن الكرتونة الواحدة (كجم)</label>
+        <input type="number" id="c_wt" placeholder="15">
+      </div>
+    </div>
+    <button class="btn-calc" onclick="calcCBM()">احسب الحجم والأوزان</button>
+
+    <div id="res_cbm" class="result-box">
+      <div class="res-row"><span>الحجم الكلي (CBM):</span><span id="r_cbm">0</span></div>
+      <div class="res-row"><span>الوزن الفعلي الإجمالي:</span><span id="r_ton">0</span></div>
+      <div class="res-row"><span>الوزن الحجمي (شحن جوي):</span><span id="r_air">0</span></div>
+      <div class="res-row total"><span>الوزن المحاسبي البحري (W/M):</span><span id="r_wm">0</span></div>
+      <button type="button" class="cta-bot" onclick="returnToBot('note_cbm')">🚢 العودة للبوت لطلب عرض سعر شحن وتخليص</button>
+      <div id="note_cbm" class="bot-note">ارجع لمحادثة بوت Captain Emad Customs وأرسل تفاصيل شحنتك لطلب عرض السعر.</div>
+    </div>
+  </div>
+
+  <div id="tab-vgm" class="card">
+    <h2>حاسبة الوزن الإجمالي المعتمد (SOLAS VGM)</h2>
+    <div class="grid">
+      <div class="field"><label>الوزن الصافي للبضاعة (كجم)</label><input type="number" id="v_net" placeholder="12000"></div>
+      <div class="field"><label>وزن التغليف والباليتات (كجم)</label><input type="number" id="v_pack" placeholder="300"></div>
+      <div class="field" style="grid-column: span 2;">
+        <label>وزن الحاوية الفارغ (Tare Weight)</label>
+        <select id="v_tare">
+          <option value="2250">حاوية 20 قدم جافة (~2,250 كجم)</option>
+          <option value="3750">حاوية 40 قدم جافة (~3,750 كجم)</option>
+          <option value="3900">حاوية 40 قدم High Cube (~3,900 كجم)</option>
+          <option value="4400">حاوية 40 قدم مبردة Reefer (~4,400 كجم)</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-calc" onclick="calcVGM()">احسب الوزن المعتمد VGM</button>
+
+    <div id="res_vgm" class="result-box">
+      <div class="res-row total"><span>الوزن الإجمالي المعتمد (VGM):</span><span id="r_vgm_kg">0</span></div>
+      <div class="res-row"><span>الإجمالي بالطن المتري:</span><span id="r_vgm_ton">0</span></div>
+    </div>
+  </div>
+
+  <div class="ip-warning">
+    <strong>⚠️ تنبيه قانوني وحقوق ملكية فكرية:</strong><br>
+    جميع الأدوات، المعادلات المخصصة، قواعد البيانات الجمركية، والأفكار البرمجية المعروضة في هذه المنصة وبوت (Captain Emad Customs) هي ملكية فكرية حصرية ومسجلة باسم <strong>كابتن عماد سعد</strong>. يُحظر تمامًا نسخ، اقتباس، إعادة صياغة، أو استغلال أي جزء من المحتوى أو البنية التقنية لأغراض تجارية أو منافسة دون إذن كتابي مسبق، ويعرّض المخالف للمساءلة القانونية طبقًا لأحكام قانون حماية الملكية الفكرية المصري رقم 82 لسنة 2002.
+  </div>
+
+  <footer>
+    © 2026 Captain Emad Customs — جميع الحقوق محفوظة | إدارة وتطوير: كابتن عماد سعد
+  </footer>
+</div>
+
+<script>
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }
+
+  function returnToBot(noteId) {
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.close();
+    } else {
+      document.getElementById(noteId).style.display = 'block';
+    }
+  }
+
+  function openTab(id, btn) {
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function fmt(num) { return Math.round(num).toLocaleString('en-US') + ' ج.م'; }
+
+  function calcCustoms() {
+    const cif = parseFloat(document.getElementById('cif_usd').value) || 0;
+    const rate = parseFloat(document.getElementById('ex_rate').value) || 0;
+    const dutyP = (parseFloat(document.getElementById('duty_rate').value) || 0) / 100;
+    const vatP = (parseFloat(document.getElementById('vat_rate').value) || 0) / 100;
+    const profitP = parseFloat(document.getElementById('tax_profit').value) || 0;
+    const type = document.getElementById('ship_type').value;
+
+    const cifEgp = cif * rate;
+    const duty = cifEgp * dutyP;
+    const vat = (cifEgp + duty) * vatP;
+    const profit = cifEgp * profitP;
+
+    let portFees = 18500;
+    if (type === 'fcl40') portFees = 26000;
+    if (type === 'lcl') portFees = 11000;
+
+    const total = duty + vat + profit + portFees;
+
+    document.getElementById('r_cif_egp').innerText = fmt(cifEgp);
+    document.getElementById('r_duty').innerText = fmt(duty);
+    document.getElementById('r_vat').innerText = fmt(vat);
+    document.getElementById('r_profit').innerText = fmt(profit);
+    document.getElementById('r_port').innerText = fmt(portFees) + ' (تقريبي)';
+    document.getElementById('r_total').innerText = fmt(total);
+    document.getElementById('res_customs').style.display = 'block';
+  }
+
+  function calcCBM() {
+    const l = (parseFloat(document.getElementById('c_l').value) || 0) / 100;
+    const w = (parseFloat(document.getElementById('c_w').value) || 0) / 100;
+    const h = (parseFloat(document.getElementById('c_h').value) || 0) / 100;
+    const qty = parseFloat(document.getElementById('c_qty').value) || 0;
+    const wt = parseFloat(document.getElementById('c_wt').value) || 0;
+
+    const cbm = l * w * h * qty;
+    const ton = (wt * qty) / 1000;
+    const air = cbm * 167;
+    const wm = Math.max(cbm, ton);
+
+    document.getElementById('r_cbm').innerText = cbm.toFixed(3) + ' m³';
+    document.getElementById('r_ton').innerText = ton.toFixed(3) + ' طن';
+    document.getElementById('r_air').innerText = Math.round(air) + ' كجم';
+    document.getElementById('r_wm').innerText = wm.toFixed(3) + ' W/M';
+    document.getElementById('res_cbm').style.display = 'block';
+  }
+
+  function calcVGM() {
+    const net = parseFloat(document.getElementById('v_net').value) || 0;
+    const pack = parseFloat(document.getElementById('v_pack').value) || 0;
+    const tare = parseFloat(document.getElementById('v_tare').value) || 0;
+    const vgm = net + pack + tare;
+
+    document.getElementById('r_vgm_kg').innerText = vgm.toLocaleString('en-US') + ' كجم';
+    document.getElementById('r_vgm_ton').innerText = (vgm / 1000).toFixed(3) + ' طن';
+    document.getElementById('res_vgm').style.display = 'block';
+  }
+</script>
+</body>
+</html>
