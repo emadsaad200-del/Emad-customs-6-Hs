@@ -79,8 +79,9 @@ def MAIN_KB():
     r7b = [B("📦 حسبة CBM", "m_cbm")]
     r7c = [B("🔍 تحليل المستند (AI + ACID)", "m_analyze")]
     r7d = [InlineKeyboardButton("🌐 المنصة الذكية والحاسبات", web_app=WebAppInfo(url="https://emadsaad200-del.github.io/Emad-customs-6-Hs/"))]
+    r7e = [InlineKeyboardButton("⏰ رادار الأرضيات والغرامات", callback_data="radar_menu")]
     r8 = [B("❓ مساعدة", "m_help")]
-    return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r7c, r7d, r8])
+    return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r7c, r7d,  r7e, r8])
 def COMP_KB():
     r1 = [B("🏢 الخاصة", "ct_pri")]
     r2 = [B("🚢 وكلاء الشحن", "ct_agent")]
@@ -1901,6 +1902,8 @@ def MAIN():
     app = ApplicationBuilder().token(BOT).build()
     app.add_handler(CommandHandler("start", START))
     app.add_handler(CommandHandler(["users", "user", "USERS"], USERS))
+    import radar
+    radar.register(app)
     app.add_handler(CallbackQueryHandler(BTN))
     app.add_handler(MessageHandler(filters.PHOTO | filters.Document.ALL, SAVE_DOC))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, HANDLE))
