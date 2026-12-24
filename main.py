@@ -68,20 +68,20 @@ def B(t, d):
     return InlineKeyboardButton(t, callback_data=d)
 def MK(r):
     return InlineKeyboardMarkup(r)
-def MAIN_KB():
-    r1 = [B("🚢 توكيلات", "m_lines"), B("📦 GPC", "m_gpc")]
-    r2 = [B("📜 التعريفة", "m_tariff"), B("📄 مستندات", "m_docs")]
-    r3 = [B("🔄 Rotation", "m_rot"), B("🏢 شركات", "m_comp")]
-    r4 = [B("🌍 Country", "m_country"), B("🏙️ Cities", "m_cities")]
-    r5 = [B("💱 Currency", "m_cur"), B("📦 Package", "m_pack")]
-    r6 = [B("⚖️ UOM", "m_uom"), B("🕐 اخر بحث", "m_recent")]
-    r7 = [B("🧮 حسبة الرسوم التقريبية", "m_calc")]
-    r7b = [B("📦 حسبة CBM", "m_cbm")]
-    r7c = [B("🔍 تحليل المستند (AI + ACID)", "m_analyze")]
-    r7d = [InlineKeyboardButton("🌐 المنصة الذكية والحاسبات", web_app=WebAppInfo(url="https://emadsaad200-del.github.io/Emad-customs-6-Hs/"))]
-    r7e = [InlineKeyboardButton("⏰ رادار الأرضيات والغرامات", callback_data="radar_menu")]
-    r8 = [B("❓ مساعدة", "m_help")]
-    return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r7c, r7d,  r7e, r8])
+def MAIN_KB():    
+site = "https://emadsaad200-del" + ".github.io/Emad-customs-6-Hs/"
+    r1 = [InlineKeyboardButton("🌐 المنصة الذكية والحاسبات", web_app=WebAppInfo(url=site))]
+    r2 = [InlineKeyboardButton("🔍 تحليل المستندات (AI + ACID)", callback_data="m_analyze")]
+    r3 = [InlineKeyboardButton("⏰ رادار الأرضيات والغرامات", callback_data="radar_menu")]
+    r4 = [B("🛃 التعريفة الجمركية", "m_tariff"), B("🚢 التوكيلات الملاحية", "m_lines")]
+    r5 = [B("🧮 حسبة الرسوم", "m_calc"), B("📦 حسبة CBM", "m_cbm")]
+    r6 = [B("🏢 الشركات", "m_comp"), B("📄 المستندات", "m_docs")]
+    r7 = [B("🔄 Rotation", "m_rot"), B("🏷️ GPC", "m_gpc")]
+    r8 = [B("🌍 الدول (Country)", "m_country"), B("🏙️ المدن (Cities)", "m_cities")]
+    r9 = [B("💱 العملات (Currency)", "m_curr"), B("📐 الوحدات (UOM)", "m_uom")]
+    r10 = [B("🗃️ العبوات (Package)", "m_pack"), B("🕒 آخر بحث", "m_recent")]
+    r11 = [B("💡 المساعدة والدعم", "m_help")]
+    return MK([r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11])
 def COMP_KB():
     r1 = [B("🏢 الخاصة", "ct_pri")]
     r2 = [B("🚢 وكلاء الشحن", "ct_agent")]
@@ -1058,19 +1058,20 @@ def LIST_DOCS_TXT():
     t += "\nاكتب: تزيل 1 عشان تنزل المستند"
     return
 SUB_INFO_TXT = (
-"👋 أهلا بيك في Captain Emad Customs Bot\n"
-"البوت ده خدمة مدفوعة باشتراك رمزي\n"
-"الاشتراك: 150 جنيه في الشهر فقط\n"
-"بيوفرلك:\n"
-"🚢 توكيلات وايميلات\n"
-"📜 التعريفة الجمركية\n"
-"📦 GPC\n"
-"🏢 بيانات الشركات\n"
-"🔄 Rotation\n"
-"🧮 حسبة الرسوم الجمركية\n"
-"🔍 تحليل المستندات الجمركية بالذكاء الاصطناعي + ACID\n"
-"لو حابب تشترك، ابعتلنا هنا وهنبعتلك طريقة الدفع\n"
-"❤️ ولو مش حابب، مفيش مشكلة نورتنا"
+    "أهلاً بيك في 🚢 Captain Emad Customs Bot\n"
+    "البوت ده خدمة مدفوعة باشتراك رمزي\n"
+    "الاشتراك: 250 جنيه في الشهر فقط💰\n"
+    "بيوفرلك:\n"
+    "• توكيلات وإيميلات 🚢\n"
+    "• التعريفة الجمركية 🛃\n"
+    "• GPC 📦\n"
+    "• بيانات الشركات 🏢\n"
+    "• Rotation 🔄\n"
+    "• حسبة الرسوم الجمركية والمنصة الذكية 🌐\n"
+    "• تحليل المستندات الجمركية بالذكاء الاصطناعي + ACID 🔍\n"
+    "• رادار غرامات التأخير والأرضيات والتنبيه قبل السماح ⏰\n"
+    "لو حابب تشترك، ابعتلنا هنا وهنبعتلك طريقة الدفع\n"
+    "ولو مش حابب، مفيش مشكلة نورتنا ❤️"
 )
 async def SEND_END_IMAGE(ctx, chat_id):
     try:
@@ -1289,7 +1290,7 @@ async def BTN(update, ctx):
         uid2 = d.split("_")[1]
         try:
             await ctx.bot.send_message(chat_id=int(uid2), text=SUB_INFO_TXT)
-            await q.message.reply_text("✅ اتبعتله رسالة الاشتراك (150 جنيه في الشهر)، استنى رده قبل ما تقبله")
+            await q.message.reply_text("✅ اتبعتله رسالة الاشتراك (250 جنيه في الشهر)، استنى رده قبل ما تقبله")
         except:
             await q.message.reply_text("❌ مش عارف ابعتله، هو لسه مبعتش /start")
         return
