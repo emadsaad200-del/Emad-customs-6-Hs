@@ -78,7 +78,7 @@ def MAIN_KB():
     r7 = [B("🧮 حسبة الرسوم التقريبية", "m_calc")]
     r7b = [B("📦 حسبة CBM", "m_cbm")]
     r7c = [B("🔍 تحليل المستند (AI + ACID)", "m_analyze")]
-    r7d = [InlineKeyboardButton("🌐 المنصة الذكية والحاسبات", web_app=WebAppInfo(url="https://github.io"))]
+    r7d = [InlineKeyboardButton("🌐 المنصة الذكية والحاسبات", web_app=WebAppInfo(url="https://emadsaad200-del.github.io/Emad-customs-6-Hs/"))]
     r8 = [B("❓ مساعدة", "m_help")]
     return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r7c, r7d, r8])
 def COMP_KB():
