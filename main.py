@@ -867,8 +867,7 @@ def ANALYZE_CLEAR(ctx, uid):
 def GEMINI_CALL(files, prompt_text):
     key = GEMINI_KEY or os.getenv("GEMINI_API_KEY")
     if not key:
-        return "⚠️ GEMINI_API_KEY غير مضبوط في إعدادات الخادم"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key={key}"  
+        return "⚠️ GEMINI_API_KEY غير مضبوط في إعدادات الخادم."
     content_parts = [{"text": prompt_text}]
     for p in files:
         fpath = p["path"]
@@ -879,19 +878,30 @@ def GEMINI_CALL(files, prompt_text):
             b64 = base64.b64encode(f.read()).decode("utf-8")
         content_parts.append({"inline_data": {"mime_type": mime, "data": b64}})
     payload = {"contents": [{"parts": content_parts}], "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4096}}
-    try:
-        resp = requests.post(url, json=payload, timeout=300)
-        if resp.status_code != 200:
-            return f"❌ خطأ من خادم الذكاء الاصطناعي ({resp.status_code}): {resp.text[:300]}"
-        data = resp.json()
-        cands = data.get("candidates", [])
-        if not cands:
-            return "❌ لم يتم استلام نتيجة تحليل من النموذج."
-        out_parts = cands[0].get("content", {}).get("parts", [])
-        txt = "".join([x.get("text", "") for x in out_parts]).strip()
-        return txt or "❌ النتيجة فارغة، تأكد من وضوح المستند."
-    except Exception as e:
-        return f"❌ تعذر الاتصال بخدمة التحليل: {e}"
+    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+    last_err = ""
+    for model_name in models:
+        base = "generativelanguage" + ".googleapis.com"
+        url = f"https://{base}/v1beta/models/{model_name}:generateContent?key={key}"
+        try:
+            resp = requests.post(url, json=payload, timeout=300)
+            if resp.status_code in (503, 429):
+                last_err = f"({resp.status_code})"
+                time.sleep(1)
+                continue
+            if resp.status_code != 200:
+                return f"❌ خطأ من خادم الذكاء الاصطناعي ({resp.status_code}): {resp.text[:300]}"
+            data = resp.json()
+            cands = data.get("candidates", [])
+            if not cands:
+                return "❌ لم يتم استلام نتيجة تحليل من النموذج."
+            out_parts = cands[0].get("content", {}).get("parts", [])
+            txt = "".join([x.get("text", "") for x in out_parts]).strip()
+            return txt or "❌ النتيجة فارغة، تأكد من وضوح المستند."
+        except Exception as e:
+            last_err = str(e)
+            continue
+    return f"❌ خوادم الذكاء الاصطناعي مزدحمة حاليًا {last_err}، يرجى المحاولة بعد قليل."
 
 ANALYZE_SINGLE_PROMPT = """أنت كبير مراجعي التخليص الجمركي ومستشاري التجارة الدولية في مصر (منصة نافذة Nafeza).
 افحص هذا المستند بدقة شديدة واستخرج كافة البيانات الجمركية باللغة العربية بشكل منظم ومختصر وواضح:
