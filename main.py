@@ -878,14 +878,14 @@ def GEMINI_CALL(files, prompt_text):
             b64 = base64.b64encode(f.read()).decode("utf-8")
         content_parts.append({"inline_data": {"mime_type": mime, "data": b64}})
     payload = {"contents": [{"parts": content_parts}], "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4096}}
-    models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+    models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite"]
     last_err = ""
     for model_name in models:
         base = "generativelanguage" + ".googleapis.com"
         url = f"https://{base}/v1beta/models/{model_name}:generateContent?key={key}"
         try:
             resp = requests.post(url, json=payload, timeout=300)
-            if resp.status_code in (503, 429):
+            if resp.status_code in (503, 404, 429):
                 last_err = f"({resp.status_code})"
                 time.sleep(1)
                 continue
