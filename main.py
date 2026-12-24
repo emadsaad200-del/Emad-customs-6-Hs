@@ -9,6 +9,7 @@ import openpyxl
 from telegram import Update
 from telegram import InlineKeyboardButton
 from telegram import InlineKeyboardMarkup
+from telegram import WebAppInfo
 from telegram.ext import ApplicationBuilder
 from telegram.ext import CommandHandler
 from telegram.ext import MessageHandler
@@ -77,8 +78,9 @@ def MAIN_KB():
     r7 = [B("🧮 حسبة الرسوم التقريبية", "m_calc")]
     r7b = [B("📦 حسبة CBM", "m_cbm")]
     r7c = [B("🔍 تحليل المستند (AI + ACID)", "m_analyze")]
+    r7d = [InlineKeyboardButton("🌐 المنصة الذكية والحاسبات", web_app=WebAppInfo(url="https://github.io"))]
     r8 = [B("❓ مساعدة", "m_help")]
-    return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r7c, r8])
+    return MK([r1, r2, r3, r4, r5, r6, r7, r7b, r7c, r7d, r8])
 def COMP_KB():
     r1 = [B("🏢 الخاصة", "ct_pri")]
     r2 = [B("🚢 وكلاء الشحن", "ct_agent")]
