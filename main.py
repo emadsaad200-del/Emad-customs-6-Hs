@@ -69,7 +69,7 @@ def B(t, d):
 def MK(r):
     return InlineKeyboardMarkup(r)
 def MAIN_KB():    
-site = "https://emadsaad200-del" + ".github.io/Emad-customs-6-Hs/"
+    site = "https://emadsaad200-del" + ".github.io/Emad-customs-6-Hs/"
     r1 = [InlineKeyboardButton("🌐 المنصة الذكية والحاسبات", web_app=WebAppInfo(url=site))]
     r2 = [InlineKeyboardButton("🔍 تحليل المستندات (AI + ACID)", callback_data="m_analyze")]
     r3 = [InlineKeyboardButton("⏰ رادار الأرضيات والغرامات", callback_data="radar_menu")]
