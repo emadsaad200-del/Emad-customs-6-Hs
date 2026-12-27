@@ -81,7 +81,9 @@ def MAIN_KB():
     r9 = [B("💱 العملات (Currency)", "m_curr"), B("📐 الوحدات (UOM)", "m_uom")]
     r10 = [B("🗃️ العبوات (Package)", "m_pack"), B("🕒 آخر بحث", "m_recent")]
     r11 = [B("💡 المساعدة والدعم", "m_help")]
-    return MK([r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11])
+    r12 = [B("🔍 فحص مورد أجنبي (ACI / 43)", "sup_start")]
+ 
+    return MK([r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12])
 def COMP_KB():
     r1 = [B("🏢 الخاصة", "ct_pri")]
     r2 = [B("🚢 وكلاء الشحن", "ct_agent")]
