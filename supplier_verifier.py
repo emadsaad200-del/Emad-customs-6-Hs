@@ -11,7 +11,7 @@ except ImportError:
     HAS_STDNUM = False
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
+from telegram.ext import CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters, ApplicationHandlerStop
 
 
 class ForeignSupplierVerifier:
@@ -290,7 +290,7 @@ async def handle_supplier_input(update: Update, context: ContextTypes.DEFAULT_TY
     except Exception:
         clean_report = report.replace("*", "").replace("`", "")
         await wait_msg.edit_text(clean_report, reply_markup=kb)
-
+    raise ApplicationHandlerStop
 
 def register(app):
     app.add_handler(CommandHandler(["verify", "supplier"], cmd_verify_supplier), group=-1)
