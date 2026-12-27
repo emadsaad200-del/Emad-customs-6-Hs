@@ -139,6 +139,8 @@ class ForeignSupplierVerifier:
             "NL", "PL", "PT", "RO", "SE", "SI", "SK", "XI"
         }
         if country_code not in eu_countries:
+                       return {"checked": False}
+ 
         base_v = "https://ec." + "europa.eu"
         url = base_v + "/taxation_customs/vies/rest-api/check-vat-number"
 
