@@ -32,7 +32,7 @@ class ForeignSupplierVerifier:
         with open(self.json_path, "r", encoding="utf-8") as f:
             return json.load(f)
 
-       def _call_gemini(self, prompt: str, file_bytes: bytes = None, mime_type: str = None) -> str:
+    def _call_gemini(self, prompt: str, file_bytes: bytes = None, mime_type: str = None) -> str:
         key = os.getenv("GEMINI_API_KEY") or self.gemini_key
         if not key:
             return ""
