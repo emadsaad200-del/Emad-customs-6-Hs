@@ -253,7 +253,7 @@ f"{guidelines.get('status_message_ar', '')}"
 )
 return report, email_template
 
---- إعدادات التفاعل مع البوت ---
+#--- إعدادات التفاعل مع البوت ---
 
 verifier_instance = ForeignSupplierVerifier()
 async def cmd_verify_supplier(update: Update, context: ContextTypes.DEFAULT_TYPE):
