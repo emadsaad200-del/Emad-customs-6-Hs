@@ -17,8 +17,12 @@ from telegram.ext import CommandHandler, MessageHandler, CallbackQueryHandler, C
 class ForeignSupplierVerifier:
     def __init__(self, json_path="decree_43_data.json"):
         self.json_path = json_path
-        self.data = self._load_data()
-        self.gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+               self.gemini_key = (
+            os.environ.get("GEMINI_KEY")
+            or os.environ.get("GEMINI_API_KEY")
+            or os.environ.get("GOOGLE_API_KEY")
+            or ""
+        ).strip()
 
     def _load_data(self):
         if not os.path.exists(self.json_path):
@@ -41,9 +45,12 @@ class ForeignSupplierVerifier:
             })
         payload = json.dumps({
             "contents": [{"parts": parts}],
-            "generationConfig": {"temperature": 0.2}
+            "generationConfig": {
+                "temperature": 0.1,
+                "responseMimeType": "application/json"
+            }
         }).encode("utf-8")
-        req = urllib.request.Request(
+
             url,
             data=payload,
             headers={"Content-Type": "application/json"},
