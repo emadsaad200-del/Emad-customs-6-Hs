@@ -1459,7 +1459,13 @@ async def BTN(update, ctx):
             t += x + "\n"
         await q.message.reply_text(t); return
     if d == "m_docs":
-        await SEND(q, ctx, "docs", 0, ""); return
+    if str(q.from_user.id) == str(ADM):
+        ctx.user_data["analyze_on"] = False
+        await q.message.reply_text("🗂 إدارة المستندات (وضع الأدمن):\nابعت الصورة أو الـ PDF واكتب اسمه في الكابشن لحفظه.", reply_markup=DOCS_ADMIN_KB())
+    else:
+        await SEND(q, ctx, "docs", 0, "")
+    return
+
     if d.startswith("pick_"):
         kind = d.split("_")[1]; qq = ctx.user_data.get("multi_q", ""); ctx.user_data["multi_q"] = ""
         if kind == "comp":
@@ -1547,7 +1553,8 @@ async def SAVE_DOC(update, ctx):
     if not OK(uid):
         await update.message.reply_text("⏳ استنى الادمن يقبلك الاول، ابعت /start"); return
 
-    if True: # قبول أي صورة حتى لو نسيت تدوس تحليل
+    if ctx.user_data.get("analyze_on") or (str(uid) != str(ADM)):
+
         f = None; mime = "image/jpeg"; ext = "jpg"
         if update.message.photo:
             f = await update.message.photo[-1].get_file()
