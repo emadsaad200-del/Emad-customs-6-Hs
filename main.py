@@ -1458,13 +1458,14 @@ async def BTN(update, ctx):
         for x in lst:
             t += x + "\n"
         await q.message.reply_text(t); return
-    if d == "m_docs":
-    if str(q.from_user.id) == str(ADM):
-        ctx.user_data["analyze_on"] = False
-        await q.message.reply_text("🗂 إدارة المستندات (وضع الأدمن):\nابعت الصورة أو الـ PDF واكتب اسمه في الكابشن لحفظه.", reply_markup=DOCS_ADMIN_KB())
-    else:
-        await SEND(q, ctx, "docs", 0, "")
-    return
+       if d == "m_docs":
+        if str(q.from_user.id) == str(ADM):
+            ctx.user_data["analyze_on"] = False
+            await q.message.reply_text("🗂 إدارة المستندات (وضع الأدمن):\nابعت الصورة أو الـ PDF واكتب اسمه في الكابشن لحفظه.", reply_markup=DOCS_ADMIN_KB())
+        else:
+            await SEND(q, ctx, "docs", 0, "")
+        return
+
 
     if d.startswith("pick_"):
         kind = d.split("_")[1]; qq = ctx.user_data.get("multi_q", ""); ctx.user_data["multi_q"] = ""
