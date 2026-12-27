@@ -23,6 +23,8 @@ class ForeignSupplierVerifier:
             or os.environ.get("GOOGLE_API_KEY")
             or ""
         ).strip()
+        self.data = self._load_data()
+
 
     def _load_data(self):
         if not os.path.exists(self.json_path):
