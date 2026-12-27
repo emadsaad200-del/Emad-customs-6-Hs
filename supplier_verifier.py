@@ -253,91 +253,105 @@ f"{guidelines.get('status_message_ar', '')}"
 )
 return report, email_template
 
-#--- إعدادات التفاعل مع البوت ---
-
+# --- إعدادات التفاعل مع البوت ---
 verifier_instance = ForeignSupplierVerifier()
+
 async def cmd_verify_supplier(update: Update, context: ContextTypes.DEFAULT_TYPE):
-context.user_data["awaiting_supplier"] = True
-msg = (
-"🔍 فاحص وموثق المورد الأجنبي الذكي (ACI & GOEIC)\n"
-"━━━━━━━━━━━━━━━━━━━━\n"
-"يمكنك الآن الفحص بأي طريقة تفضلها:\n\n"
-"📎 1. أرسل صورة أو ملف PDF للفاتورة المبدئية (Proforma Invoice) أو بطاقة المورد.\n"
-"✍️ 2. أو اكتب البيانات مباشرة (اسم الشركة، الدولة، الرقم الضريبي، والصنف).\n\n"
-"💡 سيقوم البوت باستخراج البيانات، فحص الرقم الضريبي، كشف خضوع الصنف لقرار 43، وتجهيز إيميل CargoX فوراً."
-)
-kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ إلغاء الفحص", callback_data="sup_cancel")]])
-if update.message:
-await update.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb)
-elif update.callback_query:
-await update.callback_query.answer()
-await update.callback_query.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb)
+    context.user_data["awaiting_supplier"] = True
+    msg = (
+        "🔍 **فاحص وموثق المورد الأجنبي الذكي (ACI & GOEIC)**\n"
+        "━━━━━━━━━━━━━━━━━━━━\n"
+        "يمكنك الآن الفحص بأي طريقة تفضلها:\n\n"
+        "📎 **1. أرسل صورة أو ملف PDF** للفاتورة المبدئية (Proforma Invoice) أو بطاقة المورد.\n"
+        "✍️ **2. أو اكتب البيانات مباشرة** (اسم الشركة، الدولة، الرقم الضريبي، والصنف).\n\n"
+        "💡 *سيقوم البوت باستخراج البيانات، فحص الرقم الضريبي، كشف خضوع الصنف لقرار 43، وتجهيز إيميل CargoX فوراً.*"
+    )
+    kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ إلغاء الفحص", callback_data="sup_cancel")]])
+    if update.message:
+        await update.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb)
+    elif update.callback_query:
+        await update.callback_query.answer()
+        await update.callback_query.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb)
+
 async def handle_supplier_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
-query = update.callback_query
-if query.data == "sup_start":
-await cmd_verify_supplier(update, context)
-elif query.data == "sup_cancel":
-context.user_data["awaiting_supplier"] = False
-await query.answer("تم الإلغاء")
-await query.message.edit_text("✅ تم إلغاء عملية فحص المورد.")
-elif query.data == "sup_get_email":
-await query.answer("جاري تجهيز الإيميل...")
-saved_email = context.user_data.get("last_supplier_email", "")
-if saved_email:
-await query.message.reply_text(
-f"📩 انسخ الرسالة التالية وأرسلها للمورد الأجنبي:\n\n{saved_email}",
-parse_mode="Markdown"
-)
-else:
-await query.message.reply_text("⚠️ لا يوجد إيميل محفوظ حالياً؛ ابدأ فحص مورد جديد.")
+    query = update.callback_query
+    if query.data == "sup_start":
+        await cmd_verify_supplier(update, context)
+    elif query.data == "sup_cancel":
+        context.user_data["awaiting_supplier"] = False
+        await query.answer("تم الإلغاء")
+        await query.message.edit_text("✅ تم إلغاء عملية فحص المورد.")
+    elif query.data == "sup_get_email":
+        await query.answer("جاري تجهيز الإيميل...")
+        saved_email = context.user_data.get("last_supplier_email", "")
+        if saved_email:
+            await query.message.reply_text(
+                f"📩 **انسخ الرسالة التالية وأرسلها للمورد الأجنبي:**\n\n`{saved_email}`",
+                parse_mode="Markdown"
+            )
+        else:
+            await query.message.reply_text("⚠️ لا يوجد إيميل محفوظ حالياً؛ ابدأ فحص مورد جديد.")
+
 async def handle_supplier_input(update: Update, context: ContextTypes.DEFAULT_TYPE):
-if not context.user_data.get("awaiting_supplier"):
-return
-context.user_data["awaiting_supplier"] = False
-msg = update.message
-wait_msg = await msg.reply_text("⏳ جاري قراءة البيانات وفحص الرقم الضريبي ومطابقة قرار 43 وتقييم المورد...")
-user_text = msg.text or msg.caption or ""
-file_bytes = None
-mime_type = None
-try:
-if msg.photo:
-photo_file = await msg.photo[-1].get_file()
-file_bytes = bytes(await photo_file.download_as_bytearray())
-mime_type = "image/jpeg"
-elif msg.document:
-doc_mime = msg.document.mime_type or ""
-if doc_mime in ["application/pdf", "image/jpeg", "image/png", "image/webp"]:
-doc_file = await msg.document.get_file()
-file_bytes = bytes(await doc_file.download_as_bytearray())
-mime_type = doc_mime
-else:
-await wait_msg.edit_text("⚠️ صيغة الملف غير مدعومة؛ يُرجى إرسال صورة أو ملف PDF أو كتابة البيانات نصياً.")
-return
-except Exception:
-await wait_msg.edit_text("⚠️ تعذر تحميل الملف المرفق؛ حاول إرساله مرة أخرى أو اكتب البيانات نصياً.")
-return
-info = verifier_instance.extract_and_analyze_with_ai(
-user_text=user_text,
-file_bytes=file_bytes,
-mime_type=mime_type
-)
-report, email_template = verifier_instance.generate_report(info)
-context.user_data["last_supplier_email"] = email_template
-kb = InlineKeyboardMarkup([
-[InlineKeyboardButton("📩 نسخ إيميل طلب CargoX للمورد", callback_data="sup_get_email")],
-[InlineKeyboardButton("🔄 فحص مورد آخر", callback_data="sup_start")]
-])
-try:
-await wait_msg.edit_text(report, parse_mode="Markdown", reply_markup=kb)
-except Exception:
-# في حال وجود رموز خاصة في اسم المورد تمنع تنسيق Markdown
-clean_report = report.replace("*", "").replace("`", "")
-await wait_msg.edit_text(clean_report, reply_markup=kb)
+    if not context.user_data.get("awaiting_supplier"):
+        return
+
+    context.user_data["awaiting_supplier"] = False
+    msg = update.message
+    wait_msg = await msg.reply_text("⏳ جاري قراءة البيانات وفحص الرقم الضريبي ومطابقة قرار 43 وتقييم المورد...")
+
+    user_text = msg.text or msg.caption or ""
+    file_bytes = None
+    mime_type = None
+
+    try:
+        if msg.photo:
+            photo_file = await msg.photo[-1].get_file()
+            file_bytes = bytes(await photo_file.download_as_bytearray())
+            mime_type = "image/jpeg"
+        elif msg.document:
+            doc_mime = msg.document.mime_type or ""
+            if doc_mime in ["application/pdf", "image/jpeg", "image/png", "image/webp"]:
+                doc_file = await msg.document.get_file()
+                file_bytes = bytes(await doc_file.download_as_bytearray())
+                mime_type = doc_mime
+            else:
+                await wait_msg.edit_text("⚠️ صيغة الملف غير مدعومة؛ يُرجى إرسال صورة أو ملف PDF أو كتابة البيانات نصياً.")
+                return
+    except Exception:
+        await wait_msg.edit_text("⚠️ تعذر تحميل الملف المرفق؛ حاول إرساله مرة أخرى أو اكتب البيانات نصياً.")
+        return
+
+    info = verifier_instance.extract_and_analyze_with_ai(
+        user_text=user_text,
+        file_bytes=file_bytes,
+        mime_type=mime_type
+    )
+    report, email_template = verifier_instance.generate_report(info)
+    context.user_data["last_supplier_email"] = email_template
+
+    kb = InlineKeyboardMarkup([
+        [InlineKeyboardButton("📩 نسخ إيميل طلب CargoX للمورد", callback_data="sup_get_email")],
+        [InlineKeyboardButton("🔄 فحص مورد آخر", callback_data="sup_start")]
+    ])
+
+    try:
+        await wait_msg.edit_text(report, parse_mode="Markdown", reply_markup=kb)
+    except Exception:
+        clean_report = report.replace("*", "").replace("`", "")
+        await wait_msg.edit_text(clean_report, reply_markup=kb)
+
 def register(app):
-app.add_handler(CommandHandler(["verify", "supplier"], cmd_verify_supplier), group=-1)
-app.add_handler(CallbackQueryHandler(handle_supplier_callback, pattern="^sup_"), group=-1)
-app.add_handler(
-MessageHandler(
+    app.add_handler(CommandHandler(["verify", "supplier"], cmd_verify_supplier), group=-1)
+    app.add_handler(CallbackQueryHandler(handle_supplier_callback, pattern="^sup_"), group=-1)
+    app.add_handler(
+        MessageHandler(
+            (filters.TEXT | filters.PHOTO | filters.Document.ALL) & ~filters.COMMAND,
+            handle_supplier_input
+        ),
+        group=-1
+    )
+
 (filters.TEXT | filters.PHOTO | filters.Document.ALL) & ~filters.COMMAND,
 handle_supplier_input
 ),
