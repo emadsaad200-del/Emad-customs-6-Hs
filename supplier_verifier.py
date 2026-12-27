@@ -17,7 +17,7 @@ from telegram.ext import CommandHandler, MessageHandler, CallbackQueryHandler, C
 class ForeignSupplierVerifier:
     def __init__(self, json_path="decree_43_data.json"):
         self.json_path = json_path
-               self.gemini_key = (
+        self.gemini_key = (
             os.environ.get("GEMINI_KEY")
             or os.environ.get("GEMINI_API_KEY")
             or os.environ.get("GOOGLE_API_KEY")
