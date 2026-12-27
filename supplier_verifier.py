@@ -169,3 +169,62 @@ class ForeignSupplierVerifier:
             f"```text\n{email_template}\n```"
         )
         return report
+# --- ربط الميزة مباشرة مع البوت كأمر وزر مستقل ---
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
+
+verifier_instance = ForeignSupplierVerifier()
+
+async def cmd_verify_supplier(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["awaiting_supplier"] = True
+    msg = (
+        "🔍 **خدمة فحص وتوثيق المورد الأجنبي (ACI & GOEIC)**\n"
+        "━━━━━━━━━━━━━━━━━━━━\n"
+        "أرسل بيانات المورد والصنف في رسالة واحدة (أو مفصولة بفاصلة أو سطر جديد) بالشكل التالي:\n\n"
+        "`اسم الشركة | الدولة | الرقم الضريبي (إن وجد) | الصنف أو البند الجمركي`\n\n"
+        "**مثال:**\n"
+        "`ABC Ceramics Ltd | China | 91440600MA51 | سيراميك أرضيات 6907`"
+    )
+    kb = InlineKeyboardMarkup([[InlineKeyboardButton("❌ إلغاء الفحص", callback_data="sup_cancel")]])
+    if update.message:
+        await update.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb)
+    elif update.callback_query:
+        await update.callback_query.answer()
+        await update.callback_query.message.reply_text(msg, parse_mode="Markdown", reply_markup=kb)
+
+async def handle_supplier_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    if query.data == "sup_start":
+        await cmd_verify_supplier(update, context)
+    elif query.data == "sup_cancel":
+        context.user_data["awaiting_supplier"] = False
+        await query.answer("تم الإلغاء")
+        await query.message.edit_text("✅ تم إلغاء عملية فحص المورد.")
+
+async def handle_supplier_input(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.user_data.get("awaiting_supplier"):
+        return
+
+    text = update.message.text.strip()
+    context.user_data["awaiting_supplier"] = False
+
+    # تقسيم المدخلات سواء كانت مفصولة بـ | أو فاصلة أو سطر جديد
+    parts = [p.strip() for p in re.split(r"[|\n،,]", text) if p.strip()]
+
+    supplier_name = parts[0] if len(parts) >= 1 else "غير محدد"
+    country = parts[1] if len(parts) >= 2 else "غير محددة"
+    tax_id = parts[2] if len(parts) >= 3 else "-"
+    item_or_hs = parts[3] if len(parts) >= 4 else (parts[1] if len(parts) == 2 else text)
+
+    wait_msg = await update.message.reply_text("⏳ جاري فحص الرقم الضريبي ومطابقة الصنف مع قرار 43 ومتطلبات CargoX...")
+    report = verifier_instance.generate_report(supplier_name, country, tax_id, item_or_hs)
+
+    kb = InlineKeyboardMarkup([[InlineKeyboardButton("🔄 فحص مورد آخر", callback_data="sup_start")]])
+    await wait_msg.edit_text(report, parse_mode="Markdown", reply_markup=kb)
+
+def register(app):
+    # group=-1 يضمن التقاط الرسالة أولاً إذا كان المستخدم في وضع إدخال بيانات المورد
+    app.add_handler(CommandHandler(["verify", "supplier"], cmd_verify_supplier), group=-1)
+    app.add_handler(CallbackQueryHandler(handle_supplier_callback, pattern="^sup_"), group=-1)
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_supplier_input), group=-1)
+
