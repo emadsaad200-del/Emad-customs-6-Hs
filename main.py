@@ -1442,7 +1442,7 @@ async def BTN(update, ctx):
         await SEND(q, ctx, "country", 0, ""); return
     if d == "m_cities":
         await SEND(q, ctx, "cities", 0, ""); return
-    if d == "m_cur":
+    if d == "m_currency": 
         await SEND(q, ctx, "currency", 0, ""); return
     if d == "m_pack":
         await SEND(q, ctx, "package", 0, ""); return
