@@ -351,9 +351,3 @@ def register(app):
         ),
         group=-1
     )
-
-(filters.TEXT | filters.PHOTO | filters.Document.ALL) & ~filters.COMMAND,
-handle_supplier_input
-),
-group=-1
-)
