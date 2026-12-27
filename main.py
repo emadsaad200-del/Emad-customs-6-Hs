@@ -1905,6 +1905,9 @@ def MAIN():
     app.add_handler(CommandHandler(["users", "user", "USERS"], USERS))
     import radar
     radar.register(app)
+    import supplier_verifier
+    supplier_verifier.register(app)
+
     app.add_handler(CallbackQueryHandler(BTN))
     app.add_handler(MessageHandler(filters.PHOTO | filters.Document.ALL, SAVE_DOC))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, HANDLE))
