@@ -211,47 +211,47 @@ class ForeignSupplierVerifier:
             return f"⚠️ **تنبيه أمان الإيميل:** المورد يستخدم بريد مجاني (`{email}`) وليس بريد شركة رسمي؛ تأكد من هويته وتجنب تحويل أي مبالغ إلا لحساب بنكي باسم الشركة الرسمي."
         return f"✅ **بريد إلكتروني رسمي للشركة:** `{email}`"
 
-    def generate_report(self, info: dict) -> tuple:
-        """توليد التقرير الجمركي الشامل + نص الإيميل الجاهز"""
-        supplier_name = info.get("supplier_name", "غير محدد")
-        country = info.get("country", "غير محددة")
-        tax_id = info.get("tax_id", "-")
-        email = info.get("email", "-")
-        item_or_hs = info.get("item_or_hs", "غير محدد")
-        risk_ai = info.get("risk_assessment", "").strip()
-
-        decree_res = self.check_decree_43(item_or_hs)
-        tax_status = self.validate_tax_id(tax_id)
-        email_status = self.check_email_safety(email)
-        guidelines = self.data.get("cargox_aci_guidelines", {})
-
-        if decree_res["is_regulated"]:
-            cat_lines = [f"   • **الفئة:** {m['category_ar']}\n   • **ملاحظة:** {m['note']}" for m in decree_res["matches"]]
-            decree_section = (
-                "🚨 **تنبيه قرار 43 لسنة 2016 (GOEIC):**\n"
-                "الصنف **خاضع** لتسجيل المصانع/الشركات مالكة العلامات التجارية المؤهلة للتصدير لمصر:\n"
-                + "\n".join(cat_lines) +
-                "\n⚠️ **إجراء إلزامي:** تأكد من وجود المصنع أو العلامة التجارية في القائمة البيضاء بـ GOEIC قبل التحويل."
-            )
-        else:
-            decree_section = (
-                "✅ **موقف قرار 43 (GOEIC):**\n"
-                "الصنف غير مدرج بقوائم قرار 43 (مع مراجعة البند الجمركي النهائي لجهات العرض الأخرى)."
-)
-ai_section = f"\n🧠 التحليل الذكي للمورد والمخاطر:\n{risk_ai}\n" if risk_ai else ""
-email_line = f"\n{email_status}" if email_status else ""
-email_template = guidelines.get("supplier_email_template_en", "").replace("[Supplier Name]", supplier_name)
-report = (
-f"🛡️ تقرير فحص وتوثيق المورد الأجنبي (@tarrifabot)\n"
-f"━━━━━━━━━━━━━━━━━━━━\n"
-f"🏢 المورد: {supplier_name}\n"
-f"🌍 الدولة: {country} | 📦 الصنف: {item_or_hs}\n\n"
-f"🧾 الرقم الضريبي / التسجيل:\n{tax_status}{email_line}\n"
-f"{ai_section}\n"
-f"{decree_section}\n\n"
-f"{guidelines.get('status_message_ar', '')}"
-)
-return report, email_template
+        def generate_report(self, info: dict) -> tuple:
+            """توليد التقرير الجمركي الشامل + نص الإيميل الجاهز"""
+            supplier_name = info.get("supplier_name", "غير محدد")
+            country = info.get("country", "غير محددة")
+            tax_id = info.get("tax_id", "-")
+            email = info.get("email", "-")
+            item_or_hs = info.get("item_or_hs", "غير محدد")
+            risk_ai = info.get("risk_assessment", "").strip()
+    
+            decree_res = self.check_decree_43(item_or_hs)
+            tax_status = self.validate_tax_id(tax_id)
+            email_status = self.check_email_safety(email)
+            guidelines = self.data.get("cargox_aci_guidelines", {})
+    
+            if decree_res["is_regulated"]:
+                cat_lines = [f"   • **الفئة:** {m['category_ar']}\n   • **ملاحظة:** {m['note']}" for m in decree_res["matches"]]
+                decree_section = (
+                    "🚨 **تنبيه قرار 43 لسنة 2016 (GOEIC):**\n"
+                    "الصنف **خاضع** لتسجيل المصانع/الشركات مالكة العلامات التجارية المؤهلة للتصدير لمصر:\n"
+                    + "\n".join(cat_lines) +
+                    "\n⚠️ **إجراء إلزامي:** تأكد من وجود المصنع أو العلامة التجارية في القائمة البيضاء بـ GOEIC قبل التحويل."
+                )
+            else:
+                decree_section = (
+                    "✅ **موقف قرار 43 (GOEIC):**\n"
+                    "الصنف غير مدرج بقوائم قرار 43 (مع مراجعة البند الجمركي النهائي لجهات العرض الأخرى)."
+    )
+    ai_section = f"\n🧠 التحليل الذكي للمورد والمخاطر:\n{risk_ai}\n" if risk_ai else ""
+    email_line = f"\n{email_status}" if email_status else ""
+    email_template = guidelines.get("supplier_email_template_en", "").replace("[Supplier Name]", supplier_name)
+    report = (
+    f"🛡️ تقرير فحص وتوثيق المورد الأجنبي (@tarrifabot)\n"
+    f"━━━━━━━━━━━━━━━━━━━━\n"
+    f"🏢 المورد: {supplier_name}\n"
+    f"🌍 الدولة: {country} | 📦 الصنف: {item_or_hs}\n\n"
+    f"🧾 الرقم الضريبي / التسجيل:\n{tax_status}{email_line}\n"
+    f"{ai_section}\n"
+    f"{decree_section}\n\n"
+    f"{guidelines.get('status_message_ar', '')}"
+    )
+    return report, email_template
 
 # --- إعدادات التفاعل مع البوت ---
 verifier_instance = ForeignSupplierVerifier()
