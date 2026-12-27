@@ -78,7 +78,7 @@ def MAIN_KB():
     r6 = [B("🏢 الشركات", "m_comp"), B("📄 المستندات", "m_docs")]
     r7 = [B("🔄 Rotation", "m_rot"), B("🏷️ GPC", "m_gpc")]
     r8 = [B("🌍 الدول (Country)", "m_country"), B("🏙️ المدن (Cities)", "m_cities")]
-    r9 = [B("💱 العملات (Currency)", "m_curr"), B("📐 الوحدات (UOM)", "m_uom")]
+    r9 = [B("💱 العملات (Currency)", "m_currency"), B("📐 الوحدات (UOM)", "m_uom")]
     r10 = [B("🗃️ العبوات (Package)", "m_pack"), B("🕒 آخر بحث", "m_recent")]
     r11 = [B("💡 المساعدة والدعم", "m_help")]
     r12 = [B("🔍 فحص مورد أجنبي (ACI / 43)", "sup_start")]
@@ -1628,6 +1628,7 @@ async def HANDLE(update, ctx):
     RESET_END_TIMER(ctx)
     if not OK(uid):
         await update.message.reply_text("⏳ استنى الادمن يقبلك الاول، ابعت /start"); return
+    if text and not text.startswith("/"): SAVE_RECENT(ctx, text) 
     if ctx.user_data.get("analyze_on"):
         if NA(text) in ["الغاء", "cancel", "menu", "القايمه", "القايمة", "انهاء", "إنهاء"]:
             ctx.user_data["analyze_on"] = False
