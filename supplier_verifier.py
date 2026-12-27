@@ -3,7 +3,7 @@ import os
 import re
 import base64
 import urllib.request
-
+import requests
 try:
     from stdnum import get_cc_module
     HAS_STDNUM = True
@@ -32,11 +32,10 @@ class ForeignSupplierVerifier:
         with open(self.json_path, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    def _call_gemini(self, prompt: str, file_bytes: bytes = None, mime_type: str = None) -> str:
-        if not self.gemini_key:
+       def _call_gemini(self, prompt: str, file_bytes: bytes = None, mime_type: str = None) -> str:
+        key = os.getenv("GEMINI_API_KEY") or self.gemini_key
+        if not key:
             return ""
-        base_g = "https://generativelanguage." + "googleapis.com"
-        url = base_g + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + self.gemini_key
         parts = [{"text": prompt}]
         if file_bytes and mime_type:
             parts.append({
@@ -45,26 +44,28 @@ class ForeignSupplierVerifier:
                     "data": base64.b64encode(file_bytes).decode("utf-8")
                 }
             })
-        payload = json.dumps({
+        payload = {
             "contents": [{"parts": parts}],
             "generationConfig": {
                 "temperature": 0.1,
                 "responseMimeType": "application/json"
             }
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            headers={"Content-Type": "application/json"},
-            method="POST"
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
-
-                res = json.loads(resp.read().decode("utf-8"))
-                return res["candidates"][0]["content"]["parts"][0]["text"]
-        except Exception:
-            return ""
+        }
+        models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite"]
+        base = "https://generativelanguage." + "googleapis.com"
+        for model_name in models:
+            url = f"{base}/v1beta/models/{model_name}:generateContent?key={key}"
+            try:
+                resp = requests.post(url, json=payload, timeout=120)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    cands = data.get("candidates", [])
+                    if cands:
+                        out_parts = cands[0].get("content", {}).get("parts", [])
+                        return "".join([x.get("text", "") for x in out_parts]).strip()
+            except Exception:
+                continue
+        return ""
 
     def extract_and_analyze_with_ai(self, user_text: str = "", file_bytes: bytes = None, mime_type: str = None) -> dict:
         prompt = (
