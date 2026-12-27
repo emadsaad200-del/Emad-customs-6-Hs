@@ -52,7 +52,7 @@ class ForeignSupplierVerifier:
                 "responseMimeType": "application/json"
             }
         }).encode("utf-8")
-
+        req = urllib.request.Request(
             url,
             data=payload,
             headers={"Content-Type": "application/json"},
@@ -60,6 +60,7 @@ class ForeignSupplierVerifier:
         )
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
+
                 res = json.loads(resp.read().decode("utf-8"))
                 return res["candidates"][0]["content"]["parts"][0]["text"]
         except Exception:
