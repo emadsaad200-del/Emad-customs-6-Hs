@@ -1,4 +1,4 @@
-import os, json, time, asyncio, requests
+import os, asyncio, requests
 from datetime import datetime, timedelta
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import CommandHandler, CallbackQueryHandler, ContextTypes
@@ -40,12 +40,14 @@ async def watch_new_users(app):
                     continue
                 if u.get("status") == "pending" and not u.get("notified"):
                     name = u.get("name", "مستخدم")
-                    username = f"@{u.get('username')}" if u.get("username") else "بدون يوزر"
+                    phone = u.get("phone", "غير مسجل")
+                    username = f"@{u.get('username')}" if u.get("username") else "متصفح ويب"
                     code = u.get("code", "CG-0000")
                     msg = (
                         f"🔔 <b>طلب دخول جديد لتطبيق دليل الجمارك!</b>\n\n"
                         f"👤 <b>الاسم:</b> {name}\n"
-                        f"🆔 <b>اليوزر:</b> {username} (<code>{uid}</code>)\n"
+                        f"📱 <b>الموبايل/واتساب:</b> <code>{phone}</code>\n"
+                        f"🌐 <b>المصدر:</b> {username} (<code>{uid}</code>)\n"
                         f"🔑 <b>الكود المميز:</b> <code>{code}</code>\n\n"
                         f"اختر الإجراء المناسب:"
                     )
@@ -71,58 +73,61 @@ async def handle_cg_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
         return
 
     await query.answer()
-    parts = data.split("_")
+    parts = data.split("_", 2)
     action, uid = parts[1], parts[2]
     users = await asyncio.to_thread(get_users)
     u = users.get(uid, {})
     name = u.get("name", "مستخدم")
+    phone = u.get("phone", "غير مسجل")
     code = u.get("code", "CG-0000")
 
     if action == "approve":
         exp = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
         await asyncio.to_thread(update_user, uid, {"status": "approved", "expires_at": exp})
         await query.edit_message_text(
-            f"✅ <b>تم تفعيل الحساب بنجاح!</b>\n👤 {name} (<code>{code}</code>)\n📅 صالح حتى: <b>{exp}</b>",
+            f"✅ <b>تم تفعيل الحساب بنجاح!</b>\n👤 {name} | 📱 <code>{phone}</code>\n🔑 الكود: <code>{code}</code>\n📅 صالح حتى: <b>{exp}</b>",
             parse_mode="HTML",
             reply_markup=build_admin_keyboard(uid)
         )
-        try:
-            await context.bot.send_message(
-                chat_id=int(uid),
-                text=f"🎉 <b>تم تفعيل اشتراكك في دليل التخليص الجمركي العالمي!</b>\n\n🔑 كودك: <code>{code}</code>\n📅 صالح لمدة 30 يوماً حتى: <b>{exp}</b>\n\nيمكنك الآن فتح التطبيق والاستفادة من كافة البيانات.",
-                parse_mode="HTML"
-            )
-        except Exception:
-            pass
+        if uid.isdigit():
+            try:
+                await context.bot.send_message(
+                    chat_id=int(uid),
+                    text=f"🎉 <b>تم تفعيل اشتراكك في دليل التخليص الجمركي العالمي!</b>\n\n🔑 كودك: <code>{code}</code>\n📅 صالح لمدة 30 يوماً حتى: <b>{exp}</b>\n\nيمكنك الآن فتح التطبيق والاستفادة من كافة البيانات.",
+                    parse_mode="HTML"
+                )
+            except Exception:
+                pass
 
     elif action == "sub":
         await asyncio.to_thread(update_user, uid, {"status": "payment_required"})
         await query.edit_message_text(
-            f"💳 <b>تم إرسال طلب الاشتراك ({SUB_PRICE}) للعميل:</b>\n👤 {name} (<code>{code}</code>)",
+            f"💳 <b>تم تحويل الحساب لوضع انتظار الاشتراك ({SUB_PRICE}):</b>\n👤 {name} | 📱 <code>{phone}</code>\n🔑 الكود: <code>{code}</code>\n<i>(ستظهر بيانات الدفع للعميل في التطبيق فوراً)</i>",
             parse_mode="HTML",
             reply_markup=build_admin_keyboard(uid)
         )
-        try:
-            await context.bot.send_message(
-                chat_id=int(uid),
-                text=(
-                    f"💳 <b>تفعيل الاشتراك في دليل التخليص الجمركي العالمي</b>\n\n"
-                    f"أهلاً بك يا <b>{name}</b>،\n"
-                    f"قيمة الاشتراك الشهري: <b>{SUB_PRICE}</b>\n\n"
-                    f"📲 <b>فودافون كاش:</b> <code>{VF_CASH}</code>\n"
-                    f"🏦 <b>إنستاباي (InstaPay):</b> <code>{INSTAPAY}</code>\n\n"
-                    f"🔑 <b>كود التفعيل الخاص بك:</b> <code>{code}</code>\n"
-                    f"⚠️ <i>يرجى إرسال صورة التحويل هنا مرفقة بهذا الكود لتفعيل حسابك فوراً.</i>"
-                ),
-                parse_mode="HTML"
-            )
-        except Exception:
-            pass
+        if uid.isdigit():
+            try:
+                await context.bot.send_message(
+                    chat_id=int(uid),
+                    text=(
+                        f"💳 <b>تفعيل الاشتراك في دليل التخليص الجمركي العالمي</b>\n\n"
+                        f"أهلاً بك يا <b>{name}</b>،\n"
+                        f"قيمة الاشتراك الشهري: <b>{SUB_PRICE}</b>\n\n"
+                        f"📲 <b>فودافون كاش:</b> <code>{VF_CASH}</code>\n"
+                        f"🏦 <b>إنستاباي (InstaPay):</b> <code>{INSTAPAY}</code>\n\n"
+                        f"🔑 <b>كود التفعيل الخاص بك:</b> <code>{code}</code>\n"
+                        f"⚠️ <i>يرجى إرسال صورة التحويل هنا مرفقة بهذا الكود لتفعيل حسابك فوراً.</i>"
+                    ),
+                    parse_mode="HTML"
+                )
+            except Exception:
+                pass
 
     elif action == "reject":
         await asyncio.to_thread(update_user, uid, {"status": "rejected"})
         await query.edit_message_text(
-            f"❌ <b>تم رفض / إيقاف الحساب:</b>\n👤 {name} (<code>{code}</code>)",
+            f"❌ <b>تم رفض / إيقاف الحساب:</b>\n👤 {name} | 📱 <code>{phone}</code>\n🔑 الكود: <code>{code}</code>",
             parse_mode="HTML",
             reply_markup=build_admin_keyboard(uid)
         )
@@ -147,7 +152,7 @@ async def cmd_cg_users(update: Update, context: ContextTypes.DEFAULT_TYPE):
             continue
         st = status_map.get(u.get("status", "pending"), "⏳")
         exp = f"\n📅 ينتهي: {u.get('expires_at')}" if u.get("expires_at") else ""
-        text = f"👤 <b>{u.get('name')}</b>\n🔑 الكود: <code>{u.get('code')}</code> | الحالة: {st}{exp}"
+        text = f"👤 <b>{u.get('name')}</b> | 📱 <code>{u.get('phone', 'غير مسجل')}</code>\n🔑 الكود: <code>{u.get('code')}</code> | الحالة: {st}{exp}"
         await update.message.reply_text(text, parse_mode="HTML", reply_markup=build_admin_keyboard(uid))
 
 async def cmd_ok_code(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -164,14 +169,15 @@ async def cmd_ok_code(update: Update, context: ContextTypes.DEFAULT_TYPE):
             exp = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
             await asyncio.to_thread(update_user, uid, {"status": "approved", "expires_at": exp})
             await update.message.reply_text(f"✅ تم تفعيل الكود <code>{target_code}</code> للعميل <b>{u.get('name')}</b> حتى {exp}", parse_mode="HTML")
-            try:
-                await context.bot.send_message(
-                    chat_id=int(uid),
-                    text=f"🎉 <b>تم تفعيل اشتراكك بنجاح!</b>\n🔑 كودك: <code>{target_code}</code>\n📅 صالح حتى: <b>{exp}</b>",
-                    parse_mode="HTML"
-                )
-            except Exception:
-                pass
+            if uid.isdigit():
+                try:
+                    await context.bot.send_message(
+                        chat_id=int(uid),
+                        text=f"🎉 <b>تم تفعيل اشتراكك بنجاح!</b>\n🔑 كودك: <code>{target_code}</code>\n📅 صالح حتى: <b>{exp}</b>",
+                        parse_mode="HTML"
+                    )
+                except Exception:
+                    pass
             return
     await update.message.reply_text(f"❌ لم يتم العثور على مستخدم بالكود <code>{target_code}</code>", parse_mode="HTML")
 
