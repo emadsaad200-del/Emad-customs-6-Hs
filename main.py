@@ -1916,9 +1916,9 @@ def MAIN():
     from customs_gate import setup_customs_gate
     setup_customs_gate(app)
     app.add_handler(CallbackQueryHandler(BTN))
-   app.add_handler(MessageHandler(filters.PHOTO | filters.Document.ALL, SAVE_DOC))
+    app.add_handler(MessageHandler(filters.PHOTO | filters.Document.ALL, SAVE_DOC))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, HANDLE))
-   
+
 
     app.run_polling()
     print("Bot stopped")
